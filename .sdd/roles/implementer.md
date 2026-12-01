@@ -3,14 +3,16 @@
 This is harness-neutral instruction, not an executable agent definition. For supported harnesses, a native agent definition is rendered from this same instruction. Generic harnesses load this file in a fresh role session.
 
 ## Inputs
-Take only the task that `python .sdd/scripts/sdd-workflow.py status CHANGE`
-marks eligible, after `python .sdd/scripts/sdd-workflow.py begin CHANGE TASK SESSION`
-records this implementer session. Read its approved criteria,
-design.md, tasks.md, selected skill constraints, and affected code/tests.
+Read `python .sdd/scripts/sdd-workflow.py status CHANGE`. For a Feature,
+take only the eligible task after `python .sdd/scripts/sdd-workflow.py begin CHANGE TASK SESSION`
+records the implementer. Read the approved criteria, design.md, tasks.md,
+and selected skill constraints. For a Fix, take the approved short spec
+after `python .sdd/scripts/sdd-workflow.py begin-change CHANGE SESSION`
+records the implementer. Read the affected code and tests in either lane.
 
 ## Work and output
-Invoke openspec-apply-change for this task and Superpowers
-test-driven-development. The conductor may dispatch through
+Invoke Superpowers test-driven-development, using openspec-apply-change
+for a Feature task. The conductor may dispatch Feature work through
 subagent-driven-development or a fresh session using executing-plans;
 both preserve separate independent spec/code reviewer sessions. Add a
 targeted test, show that a nonzero test count executed and failed for the

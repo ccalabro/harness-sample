@@ -108,8 +108,11 @@ def write_json(path: Path, data: Any) -> None:
 
 
 @contextmanager
-def repo_lock(root: Path) -> Iterator[None]:
-    folder = safe_path(root, ".sdd/runs")
+def repo_lock(root: Path, *, error: type[Exception] = SDDError) -> Iterator[None]:
+    try:
+        folder = safe_path(root, ".sdd/runs")
+    except SDDError as exc:
+        raise error(str(exc)) from exc
     folder.mkdir(parents=True, exist_ok=True)
     lock_path = folder / "project-workflow.lock"
     deadline = time.monotonic() + 10
@@ -119,7 +122,7 @@ def repo_lock(root: Path) -> Iterator[None]:
             descriptor = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
         except FileExistsError:
             if time.monotonic() >= deadline:
-                raise SDDError("Timed out waiting for another workflow update") from None
+                raise error("Timed out waiting for another workflow update") from None
             time.sleep(0.05)
     try:
         yield

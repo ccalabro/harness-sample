@@ -2,15 +2,20 @@
 
 from __future__ import annotations
 
+import json
 import re
+from contextlib import AbstractContextManager
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
-from sdd_workflow_runtime import (SDDError, atomic_write, change_path, digest, load, now, read_json, repo_lock, require_success, run, safe_path, write_json)
+from sdd_workflow_runtime import (SDDError, atomic_write, change_path, digest, load, now, read_json, require_success, run, safe_path, write_json)
+from sdd_workflow_runtime import repo_lock as portable_lock
 
 TASK = re.compile(r"^\s*- \[([ xX])\]\s+(T[\w-]+)\s+(.+)$", re.MULTILINE)
 REVIEW_KINDS = {"plan", "spec", "code", "security", "final"}
+LANES = {"feature", "fix", "small-change"}
 
 
 @dataclass(frozen=True)
@@ -61,12 +66,20 @@ class WorkflowState:
     plan_revision: str
     required_reviews: list[str]
     brainstorming: str | None = None
+    lane: str = "feature"
+    scope: str | None = None
+    changed_files: list[str] | None = None
+    scope_revision: str | None = None
+
+
+def workflow_lock(root: Path) -> AbstractContextManager[None]:
+    # The installed CLI and standalone scripts write the same run records.
+    return portable_lock(root, error=SDDError)
 
 
 def brainstorming_choice(root: Path, change: str) -> str | None:
     """Read a local workflow preference, outside all approval/review revisions."""
-    change_path(root, change)
-    data = read_json(safe_path(root, f".sdd/runs/{change}-preferences.json"), {})
+    data = read_json(_preferences_path(root, change), {})
     if not isinstance(data, dict) or data.get("brainstorming") not in (None, "yes", "no"):
         raise SDDError("Brainstorming preference must be yes or no")
     choice: str | None = data.get("brainstorming")
@@ -78,9 +91,116 @@ def set_brainstorming(root: Path, change: str, choice: str) -> None:
     if choice not in ("yes", "no"):
         raise SDDError("Brainstorming choice must be yes or no")
     change_path(root, change)
-    with repo_lock(root):
-        path = safe_path(root, f".sdd/runs/{change}-preferences.json")
-        write_json(path, {"brainstorming": choice})
+    with workflow_lock(root):
+        if _lane_record(root, change).get("lane", "feature") != "feature":
+            raise SDDError("Brainstorming preferences apply to the Feature lane")
+        write_json(_preferences_path(root, change), {"brainstorming": choice})
+
+
+def _preferences_path(root: Path, change: str) -> Path:
+    change_path(root, change)
+    return safe_path(root, f".sdd/runs/{change}-preferences.json")
+
+
+def _lane_path(root: Path, change: str) -> Path:
+    change_path(root, change)
+    return safe_path(root, f".sdd/runs/changes/{change}.json")
+
+
+def _lane_record(root: Path, change: str) -> dict[str, Any]:
+    data = read_json(_lane_path(root, change), {})
+    if not isinstance(data, dict) or (data and (
+        data.get("schema_version") != 1 or not isinstance(data.get("lane"), str)
+        or data["lane"] not in LANES
+    )):
+        raise SDDError("Invalid change lane record")
+    return data
+
+
+def start_lane(root: Path, change: str, lane: str, scope: str) -> None:
+    if lane not in LANES or not scope.strip():
+        raise SDDError("Start requires feature, fix, or small-change and the change scope")
+    scope = scope.strip()
+    with workflow_lock(root):
+        current = _lane_record(root, change)
+        if current:
+            if current["lane"] == lane and current["scope"] == scope:
+                return
+            raise SDDError("This change already has a lane and scope; resume the existing change")
+        if change_path(root, change).exists() or _preferences_path(root, change).exists():
+            raise SDDError("This change already uses the Feature lane; resume it")
+        data = _empty_records()
+        data.update(lane=lane, scope=scope)
+        if lane != "feature":
+            data.update(run_id=uuid4().hex, baseline=code_files(root, include_workflow=True),
+                        implementers=[])
+        data["events"].append({"at": now(), "event": f"lane-started:{lane}"})
+        write_json(_lane_path(root, change), data)
+
+
+def set_fix_spec(root: Path, change: str, spec: str) -> None:
+    if not spec.strip():
+        raise SDDError("A short fix specification is required")
+    with workflow_lock(root):
+        data = _lane_record(root, change)
+        if data.get("lane") != "fix":
+            raise SDDError("A short fix specification applies to the Fix lane")
+        if data.get("fix_spec") != spec.strip():
+            data["fix_spec"] = spec.strip()
+            data.pop("approval", None)
+            persist(root, change, data, "fix-specification-updated")
+
+
+def begin_change(root: Path, change: str, implementer: str) -> None:
+    implementer = implementer.strip()
+    if not implementer:
+        raise SDDError("Provide the implementer session ID")
+    with workflow_lock(root):
+        current = status(root, change)
+        if current.lane == "feature" or current.phase not in (
+            "implementation", "verification", "final-review",
+        ):
+            raise SDDError(f"Cannot begin a Fix or Small Change in {current.phase}")
+        data = records(root, change)
+        if implementer not in data["implementers"]:
+            data["implementers"].append(implementer)
+            persist(root, change, data, "implementer-registered")
+
+
+def pause_scope(root: Path, change: str, reason: str) -> None:
+    if not reason.strip():
+        raise SDDError("Explain the behavior change that needs a user decision")
+    with workflow_lock(root):
+        current = status(root, change)
+        if current.lane != "small-change" or current.phase not in (
+            "implementation", "verification", "final-review",
+        ):
+            raise SDDError(f"Cannot pause Small Change for a scope decision in {current.phase}")
+        data = records(root, change)
+        data["scope_question"] = reason.strip()
+        data["scope_revision"] = uuid4().hex
+        persist(root, change, data, "scope-decision-requested")
+
+
+def resolve_scope(root: Path, change: str, decision: str, expected: str | None) -> None:
+    if decision not in ("continue", "fix", "feature", "stop"):
+        raise SDDError("Scope decision must be continue, fix, feature, or stop")
+    with workflow_lock(root):
+        data = _lane_record(root, change)
+        if data.get("lane") != "small-change" or not data.get("scope_question"):
+            raise SDDError("There is no pending Small Change scope decision")
+        if not expected or data.get("scope_revision") != expected:
+            raise SDDError("The pending scope decision has changed; present it to the user again")
+        question = data.pop("scope_question")
+        data.pop("scope_revision")
+        data.setdefault("scope_decisions", []).append({"reason": question, "decision": decision})
+        data.pop("checks", None)
+        if decision == "stop":
+            data["stopped"] = True
+        elif decision in ("fix", "feature"):
+            data["lane"] = decision
+        data["events"].append({"at": now(), "event": f"human-scope-decision:{decision}"})
+        write_json(_lane_path(root, change), data)
 
 
 def artifacts(root: Path, change: str) -> tuple[str, str]:
@@ -97,7 +217,13 @@ def artifacts(root: Path, change: str) -> tuple[str, str]:
     return digest(str(spec)), digest(str(plan))
 
 
-def code_files(root: Path) -> dict[str, str]:
+def _git_entries(root: Path, args: list[str]) -> list[str]:
+    result = run(["git", *args], root)
+    require_success(result)
+    return result.stdout.split("\0")
+
+
+def code_files(root: Path, *, include_workflow: bool = False) -> dict[str, str]:
     """Tracked and non-ignored untracked content, including deletion markers.
 
     A symlink is hashed from the bytes it points at when that target stays
@@ -105,21 +231,25 @@ def code_files(root: Path) -> dict[str, str]:
     links to ignored paths, and checked-out submodules are rejected so a
     review cannot stay valid after those bytes change.
     """
-    names = require_success(
-        run(["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"], root)
-    )
+    names = _git_entries(root, ["ls-files", "--cached", "--others", "--exclude-standard", "-z"])
     files: dict[str, str] = {}
     root_resolved = root.resolve()
-    for name in sorted(set(names.split("\0"))):
-        if not name or name.startswith((".sdd/", "openspec/")):
+    for name in sorted(set(names)):
+        if not name or name.startswith(".sdd/runs/"):
+            continue
+        if not include_workflow and name.startswith((".sdd/", "openspec/")):
             continue
         path = root / name
         if path.is_symlink():
             files[name] = _hash_review_symlink(root_resolved, path, name)
+            if include_workflow:
+                files[name] = digest(f"link:{path.readlink()}:{files[name]}")
         elif path.is_dir() and (path / ".git").exists():
             raise SDDError(f"Review refuses a checked-out submodule: {name}")
         elif path.is_file():
             files[name] = digest(path.read_bytes())
+            if include_workflow:
+                files[name] = digest(f"file:{path.stat().st_mode & 0o111}:{files[name]}")
         elif not path.exists():
             files[name] = "deleted"
     return files
@@ -140,8 +270,11 @@ def _hash_review_symlink(root: Path, path: Path, name: str) -> str:
 
 
 def revision(root: Path, change: str) -> str:
-    import json
-
+    data = _lane_record(root, change)
+    if data.get("lane", "feature") != "feature":
+        inputs = _lane_inputs(root, data, code_files(root, include_workflow=True))
+        checks = _current_lane_checks(root, change, inputs, data)
+        return str(checks["revision"]) if checks else inputs
     return digest(
         json.dumps(
             {
@@ -155,17 +288,20 @@ def revision(root: Path, change: str) -> str:
 
 
 def record_path(root: Path, change: str) -> Path:
+    if _lane_record(root, change).get("lane", "feature") != "feature":
+        return _lane_path(root, change)
     return change_path(root, change) / ".sdd-review.json"
 
 
 def records(root: Path, change: str) -> dict[str, Any]:
-    data = read_json(
-        record_path(root, change),
-        {"schema_version": 1, "reviews": {}, "tasks": {}, "rounds": {}, "events": []},
-    )
+    data = read_json(record_path(root, change), _empty_records())
     if not isinstance(data, dict) or data.get("schema_version") != 1:
         raise SDDError("Unsupported workflow record version")
     return data
+
+
+def _empty_records() -> dict[str, Any]:
+    return {"schema_version": 1, "reviews": {}, "tasks": {}, "rounds": {}, "events": []}
 
 
 def tasks(root: Path, change: str) -> list[tuple[str, bool, str]]:
@@ -188,15 +324,18 @@ def passed(data: dict[str, Any], key: str, expected: str) -> bool:
 def status(root: Path, change: str) -> WorkflowState:
     folder = change_path(root, change)
     data = records(root, change)
+    if data.get("lane", "feature") != "feature":
+        return _lane_status(root, change, data)
     spec, plan = artifacts(root, change)
     rev = revision(root, change)
     brainstorming = brainstorming_choice(root, change)
+    scope = _lane_record(root, change).get("scope")
 
     def state(
         phase: str, reason: str, task: str | None = None, reviews: list[str] | None = None
     ) -> WorkflowState:
         return WorkflowState(
-            change, phase, task, reason, rev, spec, plan, reviews or [], brainstorming
+            change, phase, task, reason, rev, spec, plan, reviews or [], brainstorming, scope=scope
         )
 
     if not (folder / "proposal.md").is_file() or not list((folder / "specs").rglob("*.md")):
@@ -275,15 +414,98 @@ def status(root: Path, change: str) -> WorkflowState:
     )
 
 
+def _lane_inputs(root: Path, data: dict[str, Any], files: dict[str, str]) -> str:
+    return digest(json.dumps({
+        "run_id": data["run_id"], "baseline": data["baseline"], "lane": data["lane"],
+        "scope": data["scope"], "fix_spec": data.get("fix_spec"),
+        "scope_decisions": data.get("scope_decisions", []),
+        "scope_revision": data.get("scope_revision"), "stopped": data.get("stopped", False),
+        "files": files, "divergent_index": _divergent_index(root), "checks": load(root)["checks"],
+    }, sort_keys=True))
+
+
+def _divergent_index(root: Path) -> str:
+    """Fingerprint staged content where it differs from the reviewed worktree."""
+    entries = _git_entries(root, [
+        "--no-optional-locks", "status", "--porcelain=v1", "-z", "--no-renames",
+        "--untracked-files=all",
+    ])
+    staged = {entry[3:] for entry in entries if entry and entry[0] not in " ?!"}
+    unstaged = {entry[3:] for entry in entries if entry and entry[1] not in " !"}
+    paths = staged & unstaged
+    if not paths:
+        return ""
+    index = _git_entries(root, ["ls-files", "--stage", "-z"])
+    variants = [entry for entry in index if "\t" in entry and entry.split("\t", 1)[1] in paths]
+    return digest(json.dumps([sorted(paths), variants]))
+
+
+def _check_log_path(root: Path, change: str) -> Path:
+    return safe_path(root, f".sdd/runs/{change}-checks.json")
+
+
+def _current_lane_checks(
+    root: Path, change: str, inputs: str, data: dict[str, Any],
+) -> dict[str, Any]:
+    checks = data.get("checks", {})
+    if isinstance(checks, dict) and checks.get("inputs") == inputs:
+        log = _check_log_path(root, change)
+        try:
+            if checks.get("output_digest") == digest(log.read_bytes()):
+                return checks
+        except FileNotFoundError:
+            pass
+    return {}
+
+
+def _lane_status(root: Path, change: str, data: dict[str, Any]) -> WorkflowState:
+    lane = data["lane"]
+    files = code_files(root, include_workflow=True)
+    baseline = data["baseline"]
+    changed = sorted(p for p in files.keys() | baseline.keys()
+                     if files.get(p, "deleted") != baseline.get(p, "deleted"))
+    inputs = _lane_inputs(root, data, files)
+    checks = _current_lane_checks(root, change, inputs, data)
+    rev = str(checks["revision"]) if checks else inputs
+    spec = digest(data["fix_spec"]) if lane == "fix" and data.get("fix_spec") else ""
+
+    def state(phase: str, reason: str, reviews: list[str] | None = None) -> WorkflowState:
+        return WorkflowState(change, phase, None, reason, rev, spec, "", reviews or [],
+                             lane=lane, scope=data["scope"], changed_files=changed,
+                             scope_revision=data.get("scope_revision"))
+
+    if data.get("stopped"):
+        return state("stopped", "The user stopped the change. Existing edits are preserved.")
+    if data.get("scope_question"):
+        return state("scope-decision", data["scope_question"])
+    if lane == "fix":
+        if not spec:
+            return state("fix-specification", "Record the bug, expected behavior, and verification.")
+        if data.get("approval", {}).get("revision") != spec:
+            return state("human-spec-review", "Human approval of this fix specification is required.")
+    if not data["implementers"] or not changed:
+        return state("implementation", "Register the implementer and make the scoped change.")
+    if len(data["rounds"].get("final", [])) > load(root)["workflow"]["max_repairs"]:
+        return state("blocked", "Final review repair budget exhausted.")
+    if not checks.get("passed"):
+        return state("verification", "Run required project checks and the application test suite.")
+    if not passed(data, "final", rev):
+        return state("final-review", "Independent review of the diff and test evidence is required.",
+                     ["final"])
+    return state("completed", "Current checks and independent review pass.")
+
+
 def persist(root: Path, change: str, data: dict[str, Any], event: str) -> None:
     data["events"].append({"at": now(), "event": event})
     write_json(safe_path(root, str(record_path(root, change).relative_to(root))), data)
 
 
 def approve(root: Path, change: str, reviewer: str, expected: str) -> None:
-    with repo_lock(root):
+    with workflow_lock(root):
         current = status(root, change)
-        if current.phase == "specification" or expected != current.spec_revision:
+        if current.lane == "small-change":
+            raise SDDError("Small Change does not use specification approval")
+        if not current.spec_revision or current.phase == "specification" or expected != current.spec_revision:
             raise SDDError("Specification missing or changed since preview; review it again.")
         if not reviewer.strip():
             raise SDDError("Human reviewer identity is required")
@@ -293,7 +515,7 @@ def approve(root: Path, change: str, reviewer: str, expected: str) -> None:
 
 
 def begin_task(root: Path, change: str, task_id: str, implementer: str) -> None:
-    with repo_lock(root):
+    with workflow_lock(root):
         current = status(root, change)
         if current.phase != "implementation" or current.task != task_id:
             raise SDDError("This task is not eligible; inspect workflow status")
@@ -318,7 +540,7 @@ def begin_task(root: Path, change: str, task_id: str, implementer: str) -> None:
 def submit_review(
     root: Path, change: str, kind: str, review: ReviewResult, task_id: str | None = None
 ) -> None:
-    with repo_lock(root):
+    with workflow_lock(root):
         if kind not in REVIEW_KINDS:
             raise SDDError("Unknown review kind")
         current = status(root, change)
@@ -337,8 +559,10 @@ def submit_review(
         data = records(root, change)
         key = kind
         round_key = kind
-        if kind in ("security", "final") and any(
-            t.get("implementer") == review.reviewer for t in data["tasks"].values()
+        if kind in ("security", "final") and (
+            review.reviewer.strip() in data.get("implementers", []) or any(
+                t.get("implementer") == review.reviewer for t in data["tasks"].values()
+            )
         ):
             raise SDDError("Whole-change reviews must use independent sessions")
         if kind in ("spec", "code"):
@@ -369,7 +593,7 @@ def submit_review(
 
 
 def complete_task(root: Path, change: str, task_id: str) -> None:
-    with repo_lock(root):
+    with workflow_lock(root):
         current = status(root, change)
         if current.phase != "task-completion" or current.task != task_id:
             raise SDDError("Both current task reviews must pass before completion")
@@ -392,18 +616,82 @@ def complete_task(root: Path, change: str, task_id: str) -> None:
         atomic_write(task_file, text)
 
 
-def run_checks(root: Path, change: str) -> dict[str, Any]:
+def _lane_checks(
+    lane: str, configured: list[dict[str, Any]], verification: Any,
+) -> list[dict[str, Any]]:
+    if not isinstance(verification, dict):
+        raise SDDError("Supply verification with the application suite or evidence of its absence")
+    extra = verification.get("additional_checks", [])
+    if not isinstance(extra, list):
+        raise SDDError("additional_checks must be a list of named commands")
+    commands = {check["name"]: check.copy() for check in configured}
+    for check in extra:
+        if not isinstance(check, dict):
+            raise SDDError("Each additional check must be a named command")
+        name, argv = check.get("name"), check.get("argv")
+        timeout = check.get("timeout", 300)
+        if not isinstance(name, str) or not name.strip() or name in commands:
+            raise SDDError("Additional checks need unique non-empty names")
+        if not isinstance(argv, list) or not argv or not all(
+            isinstance(arg, str) and arg and "\0" not in arg for arg in argv
+        ):
+            raise SDDError("Additional check argv must be a non-empty argument list")
+        if type(timeout) is not int or timeout <= 0:
+            raise SDDError("Additional check timeout must be a positive integer")
+        commands[name] = {"name": name, "argv": argv, "timeout": timeout, "required": True}
+    _require_evidence(
+        commands, verification.get("application_tests", []),
+        verification.get("no_application_tests", ""), "Application test",
+    )
+    if lane == "fix":
+        _require_evidence(
+            commands, verification.get("regression_checks", []),
+            verification.get("regression_evidence", ""), "Fix regression",
+        )
+    return list(commands.values())
+
+
+def _require_evidence(
+    commands: dict[str, dict[str, Any]], names: Any, explanation: Any, label: str,
+) -> None:
+    if (not isinstance(names, list)
+        or not all(isinstance(name, str) and name in commands for name in names)
+        or not isinstance(explanation, str)
+        or bool(names) == bool(explanation.strip())
+    ):
+        raise SDDError(f"{label} evidence must name check commands or supply an explanation")
+    for name in names:
+        commands[name]["required"] = True
+
+
+def read_verification(path: Path) -> dict[str, Any]:
+    data = read_json(path)
+    if not isinstance(data, dict):
+        raise SDDError("The verification file must contain a JSON object")
+    return data
+
+
+def run_checks(root: Path, change: str, verification: Any = None) -> dict[str, Any]:
     start = status(root, change)
-    config = load(root)
+    configured = load(root)["checks"]
     results: list[dict[str, Any]] = []
-    commands = [
-        *config["checks"],
-        {
+    light = start.lane != "feature"
+    if light:
+        if start.phase not in ("verification", "final-review", "completed"):
+            raise SDDError(f"Cannot run checks in {start.phase}")
+        data = records(root, change)
+        inputs = _lane_inputs(root, data, code_files(root, include_workflow=True))
+        if verification is None:
+            verification = data.get("checks", {}).get("verification")
+        commands = _lane_checks(start.lane, configured, verification)
+    else:
+        if verification is not None:
+            raise SDDError("Additional verification inputs apply to Fix and Small Change")
+        commands = [*configured, {
             "name": "openspec-validate",
             "argv": ["openspec", "validate", change, "--strict"],
             "required": True,
-        },
-    ]
+        }]
     for check in commands:
         result = run(check["argv"], root, timeout=check.get("timeout", 300))
         results.append(
@@ -415,7 +703,9 @@ def run_checks(root: Path, change: str) -> dict[str, Any]:
                 "stderr": result.stderr,
             }
         )
-    with repo_lock(root):
+        if light:
+            results[-1]["argv"] = check["argv"]
+    with workflow_lock(root):
         if revision(root, change) != start.revision:
             raise SDDError(
                 "Checks changed inputs or files changed concurrently; rerun against stable inputs"
@@ -429,56 +719,95 @@ def run_checks(root: Path, change: str) -> dict[str, Any]:
                 {k: v for k, v in r.items() if k not in ("stdout", "stderr")} for r in results
             ],
         }
+        output = json.dumps(results, indent=2, ensure_ascii=False) + "\n"
+        if light:
+            report["inputs"] = inputs
+            report["verification"] = verification
+            report["output_digest"] = digest(output)
+            evidence = {k: v for k, v in report.items() if k not in ("at", "revision")}
+            report["revision"] = digest(json.dumps(evidence, sort_keys=True))
         data["checks"] = report
+        # Write logs first. An interrupted write leaves stale evidence, never a
+        # current verdict backed by missing or mismatched command output.
+        atomic_write(_check_log_path(root, change), output)
         persist(root, change, data, "checks-completed")
-        # Output may contain project data; local, ignored log only.
-        write_json(safe_path(root, f".sdd/runs/{change}-checks.json"), results)
     return report
 
 
 def list_changes(root: Path) -> list[WorkflowState]:
-    folder = root / "openspec/changes"
-    if not folder.exists():
-        return []
-    return [
-        status(root, p.name) for p in sorted(folder.iterdir()) if p.is_dir() and p.name != "archive"
-    ]
+    openspec = safe_path(root, "openspec/changes")
+    local = safe_path(root, ".sdd/runs/changes")
+    names = {p.name for p in openspec.glob("*") if p.is_dir() and p.name != "archive"}
+    for path in local.glob("*.json"):
+        lane = _lane_record(root, path.stem).get("lane")
+        if lane != "feature" or not any((openspec / "archive").glob(f"*-{path.stem}")):
+            names.add(path.stem)
+    return [status(root, name) for name in sorted(names)]
 
 
-if __name__ == "__main__":
+def main() -> None:
     import argparse
-    import json
-    from dataclasses import asdict
 
     root = Path(__file__).resolve().parents[2]
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["status", "preference", "approve", "begin", "complete", "review", "checks"])
+    parser.add_argument("action", choices=[
+        "status", "start", "fix-spec", "begin-change", "pause-scope", "resolve-scope",
+        "preference", "approve", "begin", "complete", "review", "checks",
+    ])
     parser.add_argument("change")
     parser.add_argument("values", nargs="*")
     parser.add_argument("--reviewer", default="")
     parser.add_argument("--revision", default="")
     parser.add_argument("--task", default=None)
+    parser.add_argument("--verification", type=Path)
     args = parser.parse_args()
+
+    def values(count: int, help_text: str) -> list[str]:
+        if len(args.values) != count:
+            parser.error(help_text)
+        return args.values
+
     if args.action == "status":
         print(json.dumps(asdict(status(root, args.change)), indent=2))
+    elif args.action == "start":
+        lane, scope = values(2, "start requires a lane and scope")
+        start_lane(root, args.change, lane, scope)
+    elif args.action == "fix-spec":
+        path, = values(1, "fix-spec requires a file containing the short fix specification")
+        set_fix_spec(root, args.change, Path(path).read_text(encoding="utf-8"))
+    elif args.action == "begin-change":
+        session, = values(1, "begin-change requires an implementer session ID")
+        begin_change(root, args.change, session)
+    elif args.action == "pause-scope":
+        reason, = values(1, "pause-scope requires a reason")
+        pause_scope(root, args.change, reason)
+    elif args.action == "resolve-scope":
+        decision, = values(1, "resolve-scope requires the user's decision")
+        resolve_scope(root, args.change, decision, args.revision)
     elif args.action == "preference":
-        if len(args.values) != 1:
-            parser.error("preference requires yes or no")
-        set_brainstorming(root, args.change, args.values[0])
+        choice, = values(1, "preference requires yes or no")
+        set_brainstorming(root, args.change, choice)
     elif args.action == "approve":
         approve(root, args.change, args.reviewer, args.revision)
     elif args.action == "begin":
-        if len(args.values) != 2:
-            parser.error("begin requires task ID and implementer session ID")
-        begin_task(root, args.change, args.values[0], args.values[1])
+        task_id, session = values(2, "begin requires task ID and implementer session ID")
+        begin_task(root, args.change, task_id, session)
     elif args.action == "complete":
-        if len(args.values) != 1:
-            parser.error("complete requires a task ID")
-        complete_task(root, args.change, args.values[0])
+        task_id, = values(1, "complete requires a task ID")
+        complete_task(root, args.change, task_id)
     elif args.action == "review":
-        if len(args.values) != 2:
-            parser.error("review requires kind and report path")
-        report = read_json(Path(args.values[1]), {})
-        submit_review(root, args.change, args.values[0], ReviewResult.parse(report), args.task)
+        kind, path = values(2, "review requires kind and report path")
+        report = read_json(Path(path), {})
+        if not isinstance(report, dict):
+            raise SDDError("Review file must contain a JSON object")
+        submit_review(root, args.change, kind, ReviewResult.parse(report), args.task)
     elif args.action == "checks":
-        print(json.dumps(run_checks(root, args.change), indent=2))
+        verification = read_verification(args.verification) if args.verification else None
+        print(json.dumps(run_checks(root, args.change, verification), indent=2))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (SDDError, OSError) as exc:
+        raise SystemExit(f"Error: {exc}") from None

@@ -1,6 +1,6 @@
 ---
 name: sdd-commit
-description: Use when the user explicitly requests a local commit of a completed SDD change after specification sync and archive.
+description: Use when the user explicitly requests a local commit of a completed SDD change.
 ---
 
 # Commit a completed change
@@ -10,16 +10,16 @@ Create only the local commit requested by the user. Skill availability and
 
 ## Inputs and stop conditions
 
-Read `.sdd/POLICY.md`, the explicit request, workflow completion evidence,
-archived OpenSpec artifacts, and the intended file list. Inspect workflow status
-before archive or its retained completion evidence afterward. Stop if required
+Read `.sdd/POLICY.md`, the explicit request, workflow completion evidence, and
+the intended file list. Feature uses retained OpenSpec sync/archive evidence.
+Fix and Small Change require `completed` in the current workflow status. Stop if required
 gates are incomplete/stale or intended changes cannot be distinguished from
 unrelated edits. A local commit does not authorize push or review-request creation.
 
 ## Procedure
 
 1. Inspect the branch, `git status --short`, working diff, and
-   `git diff --cached`. Include intended sync/archive changes in the scope.
+   `git diff --cached`. Include intended sync/archive changes for Feature.
 2. Before modifying the index, inspect existing partial staging. Preserve its
    selected hunks: do not reset, unstage, or overwrite them. If staged changes
    are unrelated or a partially staged file mixes intended/unrelated work,

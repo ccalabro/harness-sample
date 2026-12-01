@@ -1,6 +1,7 @@
 ---
 name: sdd-implementer
-description: 'SDD implementer: Implement one eligible task with test-driven development.'
+description: 'SDD implementer: Implement one eligible task or Fix with test-driven
+  development.'
 tools:
 - '*'
 ---

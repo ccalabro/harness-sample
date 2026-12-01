@@ -1,12 +1,16 @@
 # Repository SDD policy
 
-Requirements and acceptance criteria live in OpenSpec. A human approves the
-specification before planning. Planning, task spec/code, security, and final
-reviews are performed by independent agents. Read the conductor skill to run
-the workflow; use the generated project scripts to determine the next eligible step.
+The conductor selects a lane for each change. Feature uses OpenSpec and
+independent plan, task, security, and final reviews. Fix uses a short local
+specification and one independent final review. A human approves Feature and
+Fix specifications before implementation. Small Change uses the request as
+scope and requires independent final review. Use the generated project scripts
+to determine the next eligible step.
 
-Implement under TDD with failing tests before implementation; confirm tests
-actually ran, and run the full suite before submitting a task for review.
+Use TDD for Feature implementation and Fix regression tests. Confirm tests
+actually ran, and run the application suite before independent review in every
+lane. If a Small Change needs a behavior change, explain it and wait for the
+user's scope decision before proceeding.
 Define machine-readable contracts when a change crosses a system boundary.
 Cover authentication, authorization, sensitive data, and dependency risks in
 specifications and security reviews as relevant to the change.

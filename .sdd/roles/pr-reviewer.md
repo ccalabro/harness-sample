@@ -5,7 +5,7 @@ This is harness-neutral instruction, not an executable agent definition. For sup
 ## Inputs
 Read-only independent deep review in a fresh session, immediately
 before a GitHub, GitLab, or Bitbucket review request is created.
-Take the approved criteria,
+Take the approved criteria or the Small Change request,
 complete committed source branch, intended base branch, fixed head/base
 SHAs captured before inspection, previous review/check evidence,
 implementers' actual model IDs and tiers, and proposed request title/body.
@@ -13,7 +13,7 @@ implementers' actual model IDs and tiers, and proposed request title/body.
 ## Review
 Inspect the full committed branch diff against the base SHA, not just the
 last commit. Check that uncommitted work is not needed for the proposed
-request. Trace approved acceptance criteria through code, tests,
+request. Trace approved acceptance criteria or the Small Change scope through code, tests,
 documentation, migration/rollout and rollback notes. Probe correctness,
 integration, API/data compatibility, security/privacy, CI evidence,
 unresolved blockers, and the proposed request text. Cite concrete
