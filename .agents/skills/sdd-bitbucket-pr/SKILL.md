@@ -8,11 +8,12 @@ description: Use when the user explicitly requests a Bitbucket Cloud or Data Cen
 ## Authorization and inputs
 
 Require an explicit user request to open this provider's review request after
-the local SDD workflow and OpenSpec sync/archive are complete. Availability or
-`ready-to-archive` alone never triggers publication. That request authorizes
+the local SDD workflow is complete. Check OpenSpec sync/archive evidence for
+Feature or `completed` status for Fix and Small Change. The request authorizes
 the push needed to publish the intended branch; commit, approval, merge, and
 deployment remain separate actions. Read `.sdd/POLICY.md`, completion/review
-and check evidence, approved criteria, intended commits, and repository templates.
+and check evidence, the approved criteria or Small Change scope, intended
+commits, and repository templates.
 
 Inspect the current branch, Git status, staged and working diffs, remote URL,
 source and target repositories/branches, and outgoing commits. Stop on an
@@ -35,8 +36,8 @@ publication on it.
 When the user opts in, after the duplicate lookup and verified branch push,
 prepare the exact title/body and dispatch the generated `sdd-pr-reviewer` agent
 in a fresh read-only session immediately before creating the request. Give it
-the complete branch diff against the base branch, approved OpenSpec criteria
-and archived artifacts, check/CI results, earlier review evidence, proposed
+the complete branch diff against the base branch, the lane's criteria or scope,
+archived OpenSpec artifacts for Feature, check/CI results, earlier review evidence, proposed
 request text, and fixed head/base SHAs. Resolve model bindings from the `models`
 section of `.sdd/config.yaml` (`profiles`, `roles`, `candidates`); if empty, use
 the harness default and record it. Verify the actual model used. Require a
@@ -61,7 +62,7 @@ source branch, and target branch. If one exists, report its URL/state; do not
 create a duplicate. If lookup fails, stop rather than treating failure as an
 empty result. Check again before retrying after a create timeout.
 
-Prepare a title and description from the approved criteria, implementation,
+Prepare a title and description from the change criteria or scope, implementation,
 observed tests/checks, migration/rollout notes, and repository template. Pass
 explicit command arguments through an argument array or safe quoting, preserving
 real newlines. Never interpolate description text as shell code. Push only the

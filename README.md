@@ -6,29 +6,53 @@ Harness Sample is a small Python project configured to work with several AI codi
 
 When AI agents write most of the code, the rules around them matter as much as the code. This repository carries those rules with it, so every agent follows the same workflow:
 
-- Only a human can approve the specification.
-- Tests are written before the implementation.
-- Separate reviewer sessions check the plan, each task, security, and the final result, and each review is recorded.
+- Feature and Fix specifications require human approval before implementation.
+- Feature and Fix use tests written before implementation; every lane runs the application suite and relevant checks.
+- Separate reviewer sessions check each lane's required work. Feature includes plan, task, security, and final reviews; Fix and Small Change require an independent final review. Each review is recorded.
 - Agents don't merge, push, or deploy without a separate request from a person (`.sdd/POLICY.md`).
 
 You can clone this repository as a base, use it as-is, or copy the skills and agent roles you prefer into another repository.
 
 ## Use it
 
-1. Install OpenSpec 1.13.1 (needs Node.js 20.19 or later):
+1. Choose a development lane using the guide below. For Feature, install OpenSpec 1.13.1 (needs Node.js 20.19 or later):
 
    ```sh
    npm install -g @fission-ai/openspec@1.13.1
    openspec --version
    ```
 
-2. Install Superpowers for your coding harness. For example:
+2. For Feature or Fix, install Superpowers for your coding harness. For example:
    - Claude Code: `claude plugin marketplace add obra/superpowers-marketplace`, then `claude plugin install superpowers@superpowers-marketplace`
    - Codex: open `/plugins`, search for Superpowers, and select Install Plugin.
 
    Steps for Gemini CLI, Grok, Copilot, OpenCode, and other harnesses are in `.sdd/harnesses/`. Restart the harness and confirm its skills load.
 
-3. Open this repository with your coding agent and ask it to implement a feature. `AGENTS.md` routes the request through the `sdd-run` skill, which checks that OpenSpec and Superpowers are available and then guides the agent through specification, approval, planning, implementation, checks, and review.
+3. Open this repository with your coding agent and describe the change. `AGENTS.md` routes repository work through `sdd-run`, which selects or resumes the lane and checks its prerequisites. Feature needs OpenSpec and Superpowers; Fix needs Superpowers without OpenSpec; Small Change uses the standalone workflow without either dependency.
+
+## Choose a development lane
+
+**Feature** adds a capability or intentionally changes intended behavior, such as adding batch greetings. The agent records your choice about an optional brainstorming round, then prepares an OpenSpec proposal and specification. You review and explicitly approve that exact specification revision before planning or implementation. The agent plans the work, obtains an independent plan review, and implements each eligible task with tests first. Independent specification and code reviews check each task. Full verification, security review, and final review follow before specification sync and archival.
+
+**Fix** corrects a bug or regression, including an urgent hotfix. Choose it when, for example, names containing only whitespace incorrectly receive a greeting. The agent investigates and writes a short local specification describing the observed behavior, expected behavior, and verification. You explicitly approve that exact revision before implementation. The agent adds a failing regression test, fixes the bug, runs regression checks and the application suite, and obtains an independent final review. Fix does not require OpenSpec planning artifacts.
+
+**Small Change** preserves behavior while making a low-risk edit, such as correcting a README typo or clarifying a code comment. Your request defines the scope, with no separate specification, planning artifacts, or routine human approval. The agent makes the edit, runs relevant checks and the application suite even for documentation changes, and obtains an independent final review. If the work needs a behavior change, the agent pauses and asks you to keep only behavior-preserving work, move to Fix or Feature, or stop. It waits for your explicit decision; moving lanes requires that lane's prerequisites and specification approval before behavior edits.
+
+Local completion does not authorize publication. A commit, pull request, or merge request requires a separate explicit request; merging, pushing, or deploying also requires separate authorization. A requested pull or merge request authorizes its required push, but not approval, merge, or deployment.
+
+## Greeting examples
+
+```python
+from greeting import greet_people, greet_person
+
+print(greet_person("Ada Lovelace"))
+# Hello, Ada Lovelace!
+
+print(greet_people(["Ada Lovelace", "Grace Hopper"]))
+# ['Hello, Ada Lovelace!', 'Hello, Grace Hopper!']
+```
+
+`greet_people(names: list[str]) -> list[str]` returns a fresh list in input order, retaining duplicates. Both functions trim surrounding whitespace while preserving capitalization and internal spaces. An empty batch returns a new empty list. Any empty or whitespace-only name raises `ValueError("name must not be blank")`, with no partial result returned. The input list remains unchanged on success or failure; inputs outside a list of strings are outside the batch contract.
 
 To run the sample tests, install `uv` and run:
 

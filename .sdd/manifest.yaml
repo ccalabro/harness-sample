@@ -1,11 +1,11 @@
 schema_version: 1
 files:
-  .sdd/POLICY.md: a1f59f35dfc3c4765c55df1830b1f4e4183077c4c8868d1349250478a5d94d10
-  .sdd/scripts/sdd-doctor.py: 3da4a77f46cf759932ea409a2284551fe0428911c6fe82fd6476b1cc07a55114
-  .sdd/scripts/sdd-workflow.py: 377e58abc1f307c886fe116bddc63beb8ed6b873f45411b98297ab28c95c8863
-  .sdd/scripts/sdd_workflow_runtime.py: 3c463dd1d6e01d8c467f426b178d253ac0ee0f8cf479c9ca09f2cf05b0e1c5b8
+  .sdd/POLICY.md: 24bf388854acdeb234ff7b649409bc282c93c8828e9a42e927ab396d47f031e1
+  .sdd/scripts/sdd-doctor.py: 272aeb01fafdf676047e2ad89fb1321507fe12fe22e7cd63a91fe4af6b00597b
+  .sdd/scripts/sdd-workflow.py: 17e414c78a4a1475bd1a71c091db7c1f4ccd52455c05f373b7872aede93b951f
+  .sdd/scripts/sdd_workflow_runtime.py: b351556074680801b5de23f2cc70de5c4fe286b3d522e7e8393263f091dec8d1
   .sdd/runtime-config.json: 53859e745c143dcc7b160da595ae0bdf494083b1bedc766bc15e539ced3347b0
-  .agents/skills/sdd-run/SKILL.md: 4c413ea982a478a9ddf37ac749e9faaacdf20bd713f5e20d86ea57266913e44a
+  .agents/skills/sdd-run/SKILL.md: 6c8765e1990115e13d1f30afb8688f367d8f23246fff057003aad1fffcadc99f
   .agents/skills/sdd-test-strategy/SKILL.md: 6ddebc8e70b57e54f00762b50351bfcc5f975ca8bddcd72e241b334ae0569d1e
   .agents/skills/sdd-threat-model/SKILL.md: 7f01d4d2e5833856f61ad9f44c8aef2bbc870b2da297146b712645b13212c263
   .agents/skills/sdd-api-contract-review/SKILL.md: 11e3b807f211cd95f24bf201bd7a728ea96268fade46e706b1efd6945b0c83d8
@@ -13,21 +13,21 @@ files:
   .agents/skills/sdd-accessibility-review/SKILL.md: 8bb862f4e1a5937d651f9b3d9b87d784118357b6ed8f9aa9c406ef4f2f583b62
   .agents/skills/sdd-observability-review/SKILL.md: 24237fb7cae7d816500690e9351f3886ee5710c42edb7fa9a3e5b7159afe9ac4
   .agents/skills/sdd-release-readiness/SKILL.md: a87527b0c655a9bb40efe6279e3e7d141894ed36f1378b88205270b93d43fa6a
-  .agents/skills/sdd-commit/SKILL.md: 75663276b81ae4e7cd0f7b150e9dde73da1d917047f7ff93f069b9691daf0a30
-  .agents/skills/sdd-github-pr/SKILL.md: a4ecab101d77bd4e56bf2cbdc2f59963cba2bde551824e045d2570f2ad22f9a6
-  .agents/skills/sdd-gitlab-mr/SKILL.md: 9da61e94c2eb04297ecbfa090cee04563a8317fcd6a1ae275b5dd9077acac1fd
-  .agents/skills/sdd-bitbucket-pr/SKILL.md: 96b61935c66ef8148ce708dd265536eb676b2ad7b4e191ce06f979ec16c317bf
+  .agents/skills/sdd-commit/SKILL.md: ab91176364950153ed9e3f0e57c3244a84efc12c9f1f4ae9e0deca382e0242cb
+  .agents/skills/sdd-github-pr/SKILL.md: dc65d92dfed99a9489d6c678b8d0acf95c5f9dac76587653d78aa0e86aef2c62
+  .agents/skills/sdd-gitlab-mr/SKILL.md: 41d3f3974105f6c9f3fa3ab93d6275551e900987d78f004424e290b4bc4c4414
+  .agents/skills/sdd-bitbucket-pr/SKILL.md: da2e7ec053845dd8093b6c4bcafdbd0c8b2160d68867cb6643039bc214d50f7f
   .sdd/roles/explorer.md: e2097e03ddd9bc797d5ff64acf4960bd9a0ad4293f6ae31b57ae55c86fefebd8
   .sdd/roles/brainstormer.md: 50f0fb24608eaa1cdae21c11a462e234490c022435eda2f3986f6fb2f6356da8
   .sdd/roles/specifier.md: 86f42515c3270d8b996f94b06d406806cd7f07ea45d0f1484eb5a17c6ddfa13b
   .sdd/roles/planner.md: 0183d5d4482c4339f57e0f1e9c5a494d08bbb50276d1e9a16af3756d5fbf37b6
   .sdd/roles/plan-reviewer.md: 197d2eeee4e1a35464ae2f7314cc71cffa560c8deef864abdbb59d4447fcf6da
-  .sdd/roles/implementer.md: 17244357ab82d36ee573b0770935a43969ab8ccd3b2c82ff2dd0e6ebf39942b4
+  .sdd/roles/implementer.md: 951d6138d91f2b6b207a5f9ed0a928d60a9bceb693e72b245ad23494d104ac99
   .sdd/roles/spec-reviewer.md: 0d7bf1ba373a8e7b9f35f0b06b44f61166b3c633576415a613dbbc8ba782f48e
   .sdd/roles/code-reviewer.md: 54027d63de95286d5a767109faea7f0aab832c1dc7dd46bddb950ea597b57c12
   .sdd/roles/security-reviewer.md: bcb4feb15d2bca6b61c077027d3931ac2d414d453306981779cc6a96e0f35f6b
-  .sdd/roles/final-reviewer.md: 49f4692bab1a7817da86f4a559a5169af2f9dca09a2898d1b64cb8bfcfeaca32
-  .sdd/roles/pr-reviewer.md: 030b7e9eff68969b58f753d8827549eb2df87cc8509093a45c241b268c6542fc
+  .sdd/roles/final-reviewer.md: 7120c6e1463d13929c0ca5eeca5963d0e812058d61049247b27ff7189dfdbef9
+  .sdd/roles/pr-reviewer.md: c11825ff4fb0e409187d00557c9303ec482fcaee321134d15a0c8d8665f0a374
   .sdd/harnesses/generic.md: 3edb900c06c147ee017d4c02f7829b492367ef7cb9a6c1ef3cf2f74bd6c790b9
   .claude/skills/sdd-run/SKILL.md: 5bfc7be5b2acec3a472e05eb8c9c91ec748a2b48d4bf8af8335c69e906d611e0
   .claude/skills/sdd-test-strategy/SKILL.md: acb6eafe392dfd2e07ae940f8b02fe608755065642deb9868c69ec6188daa20e
@@ -47,11 +47,11 @@ files:
   .claude/agents/sdd-specifier.md: 2c8c4f64c2279b4fd88c4bf7e365439442e14853d14bbb7b9363fb7212335fef
   .claude/agents/sdd-planner.md: f839b8ada786611019055d324fc9a8fc0f895dbbfddb88a25d1c09ed21b86807
   .claude/agents/sdd-plan-reviewer.md: 773cfda985704027d75e52377931c6159939cb00c03b01971ec680d685392ea8
-  .claude/agents/sdd-implementer.md: 07ca42b90b9a41f7f033c5b2d4a2e43011b32bb6da452645bed0bc022be70458
+  .claude/agents/sdd-implementer.md: 62404dd818eb5cb21ff4ec93081cd1259ad167e014538e4268124735b954043d
   .claude/agents/sdd-spec-reviewer.md: 99603f345f896a2d36643c6ac5d54dfa5d6ca4cb28a23f945dd7cbf4ad9086f0
   .claude/agents/sdd-code-reviewer.md: ea3341320b12c1b7ed6100a497cdc19180b074ac73460110241add0d6ab1ea13
   .claude/agents/sdd-security-reviewer.md: 8e4388642ee7f85bf7eb60d709e9d162afc4ccec876244acf3c971420526ddc5
-  .claude/agents/sdd-final-reviewer.md: 94d77aa8c8ebafa38b354ceedd7d374c50aa7d18de0a2162e909ce94cf54822d
+  .claude/agents/sdd-final-reviewer.md: ec8ec6a82c1390ab500e64afe41e843c7c449b1a5ad0410f86ea68195287f4db
   .claude/agents/sdd-pr-reviewer.md: f1ea0b1735b6f2969fa4cc605dc7e4d4bc305bf3d43309ee05a07bc4b5f4b36c
   .sdd/harnesses/codex.md: 7738e069dd83f3420f033dc1ab69428e71e9622bafcbd33983a199fc074f96eb
   .codex/agents/sdd-explorer.toml: 07bfc69ab3857dd146ce116f9c89112235fe95fc7a7394b3e4cda37236390f42
@@ -59,11 +59,11 @@ files:
   .codex/agents/sdd-specifier.toml: d3ffc805dc9c1c622a1efa14ad5694d68e86d2100f4b9bd0ae0f4e6f94adad60
   .codex/agents/sdd-planner.toml: 54bc83846b24cae2e2ed97afad946798e76b265d8313c740df3d2d26af6e38ed
   .codex/agents/sdd-plan-reviewer.toml: f3f1161272eadb31011ca12fbc10f09cf6d4abc940253c834112f8343a36fac0
-  .codex/agents/sdd-implementer.toml: 583e005d384eded05532bef43f251c68979ae806bb72938010de6d5c539e3009
+  .codex/agents/sdd-implementer.toml: 3a8ae6586e71f5bdde5606ea4d1701b2aaddf068d74c0926a49ef7b8a933c793
   .codex/agents/sdd-spec-reviewer.toml: 863aa992c0063091d51bef477d9dbd83f1dca6994536b913df7a44c738716f21
   .codex/agents/sdd-code-reviewer.toml: cfcefb728274fdb30f26c259af29ec0f88bf0b54781143e9f228537d9855f55a
   .codex/agents/sdd-security-reviewer.toml: 2f8f208d78641d048be245536323cc0d0c475171ee9369f845b70bb3311e09b1
-  .codex/agents/sdd-final-reviewer.toml: 665eda40115c641ff8aff1da92648977fe1ef7f52b76b4697b2c60a705dae1a1
+  .codex/agents/sdd-final-reviewer.toml: 0cf5c4d9a683e44853229764e3e5a34fab80bcdde2856f537dddf9f6c00232bb
   .codex/agents/sdd-pr-reviewer.toml: 23cc46235dc19a3bc63a2e13d3bf7ef02433b8b78837be99831feb3b0d28569a
   .gemini/skills/sdd-run/SKILL.md: 5bfc7be5b2acec3a472e05eb8c9c91ec748a2b48d4bf8af8335c69e906d611e0
   .gemini/skills/sdd-test-strategy/SKILL.md: acb6eafe392dfd2e07ae940f8b02fe608755065642deb9868c69ec6188daa20e
@@ -83,11 +83,11 @@ files:
   .gemini/agents/sdd-specifier.md: e6e9ecdbe82effab7c09ced76fce1fac25741ba12b7e6403e5031fa9e02677ad
   .gemini/agents/sdd-planner.md: ecad3a520250ac66536c4bf7ffde7c07998663d1b26d2b8e8f6cc67b68f31c65
   .gemini/agents/sdd-plan-reviewer.md: 44c0c4beb3d59a441940cff042bccd67a92836f23c0b1c5ccbbd8ec964d8790d
-  .gemini/agents/sdd-implementer.md: 06dc96e9b29e96fb8521fa5628a7b934d2e8080b02658390cf9f1ba35c3b8cff
+  .gemini/agents/sdd-implementer.md: 610627a6869d0e4ef1355e6e2e214aa3a8572a87f1ac9c2c4c27d463d37a0ece
   .gemini/agents/sdd-spec-reviewer.md: d98833a4bbeaefcf62bedc751e561645086c49371b486662da6a23394f8d6c13
   .gemini/agents/sdd-code-reviewer.md: df0c6d738f2074666bfde291a07d2fab4fb1bb01df871f21738dc420ce14a359
   .gemini/agents/sdd-security-reviewer.md: 89f72207c5e8c665030362465d45358659d01294be84c5d13a0352722da029b9
-  .gemini/agents/sdd-final-reviewer.md: 0bf35ecf275cc4075b0ebff0f049814f256f3f8d092feb6ab9e6730e19b35c25
+  .gemini/agents/sdd-final-reviewer.md: 24aee0c75067f20c5167c37234b64e50b419e0bfc702a73b8b50a57c94ccd5d1
   .gemini/agents/sdd-pr-reviewer.md: b64f2955aad353afbe3c98d5964687044746b120d98cdf1c91b0110124df9f89
   .grok/skills/sdd-run/SKILL.md: 5bfc7be5b2acec3a472e05eb8c9c91ec748a2b48d4bf8af8335c69e906d611e0
   .grok/skills/sdd-test-strategy/SKILL.md: acb6eafe392dfd2e07ae940f8b02fe608755065642deb9868c69ec6188daa20e
@@ -120,11 +120,11 @@ files:
   .github/agents/sdd-specifier.agent.md: 48a5255b8c1a10c536449aa8d59ced55990506636e93e1f9f17c69828a5ef5f4
   .github/agents/sdd-planner.agent.md: e5e5f593cfceb387bf51fff51cae2fa36f537a192dd78d27175e53176ee7085c
   .github/agents/sdd-plan-reviewer.agent.md: 01d66a658157189ccc4dc1e22619af7141ba0b72c0c8daf03e8184c80e4f4b14
-  .github/agents/sdd-implementer.agent.md: df9a2ebd55bdf3a39cb6511006303e1b063cbbb41ee8f580e3bea726bf31fb75
+  .github/agents/sdd-implementer.agent.md: 3b77532e5631cd701acd5b893445862e97c03f9dc12be77f3224a00c54909a97
   .github/agents/sdd-spec-reviewer.agent.md: 05ba0a8924682e669cacb05eace639699c090805e8985b65288242a1a9886e83
   .github/agents/sdd-code-reviewer.agent.md: 0fe72d46927f43aea0d91f35b6aca008e002e071eed1fe06e19f3dca44a4ed80
   .github/agents/sdd-security-reviewer.agent.md: 8368b10409e64459937c6bbcd75704cad4373331891d95cc07c4c11fffd1206e
-  .github/agents/sdd-final-reviewer.agent.md: 446357fb29bb0c939ed49f3a5e5ff84921c5033b46b6e1c9ba89a7680d23cdca
+  .github/agents/sdd-final-reviewer.agent.md: acb69ebe4fc4408e4fdad057fcf6e8b25656f0002029f526a8b9801bb33ba90a
   .github/agents/sdd-pr-reviewer.agent.md: 6282684b602958677635bba650e0deac451a55d37d7a3e9cf2f45b2cf5439e6d
   .opencode/skills/sdd-run/SKILL.md: 5bfc7be5b2acec3a472e05eb8c9c91ec748a2b48d4bf8af8335c69e906d611e0
   .opencode/skills/sdd-test-strategy/SKILL.md: acb6eafe392dfd2e07ae940f8b02fe608755065642deb9868c69ec6188daa20e
@@ -144,11 +144,11 @@ files:
   .opencode/agents/sdd-specifier.md: 69b7ae7b393e2f7322322248a95d02c9cd64968b0337b30978781e8b4b001d43
   .opencode/agents/sdd-planner.md: 7176aa1be2c7e2a4f7393cbc2fff1fa39f2569e4212f61dd28780f5ab6b63507
   .opencode/agents/sdd-plan-reviewer.md: 04f35b39feb7e26e3cd6791e927210fcca58c5a9cbaeaf4e032eb992f5e88529
-  .opencode/agents/sdd-implementer.md: a965e4cc6dc1d560c07fa3797ae29d80d74e0b4f87a14e8e2a488bceac6312e7
+  .opencode/agents/sdd-implementer.md: 3ff92e8bac1bd15c00643e11723551b7368a9eab08d6df7748d58ae3c02d3889
   .opencode/agents/sdd-spec-reviewer.md: d1f7b773de7cbcd0f66181bce9ffeb0520a57113a229c092f5ba6f8dbea4d3f8
   .opencode/agents/sdd-code-reviewer.md: 640755ad29e2dae582595fbfe48a62558c7757b73eadb4ff7c8ea141f14b535c
   .opencode/agents/sdd-security-reviewer.md: 8425fd5ed3a622678c1e45823a244bcc595fdad0ccf128548b0ee054006c1f2e
-  .opencode/agents/sdd-final-reviewer.md: 147000e0d1e710d2a29dfa87350757d0879de14331257525efe0c908f4cab97a
+  .opencode/agents/sdd-final-reviewer.md: 45381b626bf63de557e92ffc0c77ca477579d0a0570f6913811a08c45ed1b27a
   .opencode/agents/sdd-pr-reviewer.md: ab1414c62e179a3acae57761870ae2556be65f02585cd0d624508448890ef6d5
   .agents/skills/.openspec-target: 38700dfad5711976e2f7aeab31013f04aed8c83118a1ef892f6d23bdfe944602
   .agents/skills/openspec-apply-change/SKILL.md: 8f5918f08585e791e65bfaa9c5bbf59c19a02d7c20922ea9ddcf686867a12ccf
@@ -228,18 +228,18 @@ files:
   .opencode/skills/openspec-onboard/SKILL.md: f3b37408f659b8d9bc0124373d409add8d1764a3fe0d0b6f1cfbb33eae352a83
   .sdd/config.yaml: 52636cb91b57b4370dc3bf156573ee7156a866623a3ffc24422f531b40dc3876
   .sdd/THIRD_PARTY_NOTICES.md: dc5604f887765a042b269dd95fd6a7ea34cede27f18ab5464b80c7a0c1f69d2f
-  AGENTS.md: bf0797e0dc37c546ddcc1b235ebd215222d2178d9045d6584c7f1bf23e5ec421
+  AGENTS.md: abf9e9f8f076bd04224b7ae23c0e9b7f9ff07fba4e3f2e3999cd067f40bbaa0e
   .gitignore: a831d53e3a1e4cdf96d82634f22d189b9cc4a3a7bde42ee574292fbb4913f0c6
-  CLAUDE.md: bf0797e0dc37c546ddcc1b235ebd215222d2178d9045d6584c7f1bf23e5ec421
-  GEMINI.md: bf0797e0dc37c546ddcc1b235ebd215222d2178d9045d6584c7f1bf23e5ec421
-  .github/copilot-instructions.md: bf0797e0dc37c546ddcc1b235ebd215222d2178d9045d6584c7f1bf23e5ec421
+  CLAUDE.md: abf9e9f8f076bd04224b7ae23c0e9b7f9ff07fba4e3f2e3999cd067f40bbaa0e
+  GEMINI.md: abf9e9f8f076bd04224b7ae23c0e9b7f9ff07fba4e3f2e3999cd067f40bbaa0e
+  .github/copilot-instructions.md: abf9e9f8f076bd04224b7ae23c0e9b7f9ff07fba4e3f2e3999cd067f40bbaa0e
 sections:
-  AGENTS.md: 83e132e660212e06d79f65a0cd93e6a96e75254d2e63535f197dd1246b3c80f1
-  CLAUDE.md: 83e132e660212e06d79f65a0cd93e6a96e75254d2e63535f197dd1246b3c80f1
-  GEMINI.md: 83e132e660212e06d79f65a0cd93e6a96e75254d2e63535f197dd1246b3c80f1
-  .github/copilot-instructions.md: 83e132e660212e06d79f65a0cd93e6a96e75254d2e63535f197dd1246b3c80f1
+  AGENTS.md: be16435820ec0183a2ce43a39298545ab690979e41e18792c7199ffda73fb871
+  CLAUDE.md: be16435820ec0183a2ce43a39298545ab690979e41e18792c7199ffda73fb871
+  GEMINI.md: be16435820ec0183a2ce43a39298545ab690979e41e18792c7199ffda73fb871
+  .github/copilot-instructions.md: be16435820ec0183a2ce43a39298545ab690979e41e18792c7199ffda73fb871
 tool_version: 0.1.5
-applied_at: '2026-11-02T22:20:23.283128+00:00'
+applied_at: '2026-11-30T23:25:24.595630+00:00'
 harnesses:
 - generic
 - claude
@@ -254,19 +254,19 @@ versions:
     version: null
     superpowers: not-verifiable
   claude:
-    version: 2.1.316 (Claude Code)
+    version: 2.1.333 (Claude Code)
     superpowers: verified-by-cli
   codex:
-    version: codex-cli 0.166.0
+    version: codex-cli 0.172.0
     superpowers: manual-verification-required
   gemini:
     version: null
     superpowers: harness-not-installed
   grok:
-    version: grok 1.0.70 (f50904eaee6c)
+    version: grok 1.0.92 (b06756fd6256)
     superpowers: verified-by-cli
   copilot:
-    version: 'GitHub Copilot CLI 1.0.83.
+    version: 'GitHub Copilot CLI 1.0.105.
 
       Run ''copilot update'' to check for updates.'
     superpowers: verified-by-cli

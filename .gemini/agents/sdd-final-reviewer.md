@@ -1,7 +1,7 @@
 ---
 name: sdd-final-reviewer
-description: 'SDD final-reviewer: Independently review the complete change before
-  archive.'
+description: 'SDD final-reviewer: Independently review the complete change and its
+  verification evidence.'
 tools:
 - read_file
 - read_many_files
